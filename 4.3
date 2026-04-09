@@ -1,0 +1,340 @@
+//Array.h
+#pragma once
+#include <iostream>
+using namespace std;
+
+// Базовий клас Array
+// Містить масив unsigned char і кількість елементів
+class Array
+{
+protected:
+    static const int MAX_SIZE = 100;   // Максимально допустимий розмір масиву
+    unsigned char data[MAX_SIZE];      // Масив елементів
+    int size;                          // Поточна кількість елементів
+
+public:
+    // Конструктор ініціалізації
+    // n – кількість елементів, value – початкове значення
+    Array(int n = 0, unsigned char value = 0);
+
+    // Метод перевірки індексу на допустимість
+    bool rangeCheck(int index) const;
+
+    // Перевантаження оператора [] для доступу до елементів
+    unsigned char& operator[](int index);
+
+    // Віртуальна функція поелементного додавання масивів
+    virtual Array* add(const Array& other) const;
+
+    // Віртуальний метод виводу
+    virtual void print() const;
+
+    virtual ~Array();
+};
+//Array.cpp
+#include "Array.h"
+
+// Конструктор: задає розмір і заповнює масив значенням
+Array::Array(int n, unsigned char value)
+{
+    // Перевірка на допустимий розмір
+    if (n < 0 || n > MAX_SIZE)
+        n = 0;
+
+    size = n;
+
+    // Ініціалізація масиву
+    for (int i = 0; i < size; i++)
+        data[i] = value;
+}
+
+// Перевірка чи індекс входить в допустимий діапазон
+bool Array::rangeCheck(int index) const
+{
+    return (index >= 0 && index < size);
+}
+
+// Доступ до елементу з перевіркою
+unsigned char& Array::operator[](int index)
+{
+    if (!rangeCheck(index))
+    {
+        cout << "Index out of range!\n";
+        exit(1);
+    }
+    return data[index];
+}
+
+// Базова реалізація додавання (для демонстрації)
+Array* Array::add(const Array& other) const
+{
+    cout << "Base Array add()\n";
+
+    int n = min(size, other.size);
+    Array* result = new Array(n);
+
+    for (int i = 0; i < n; i++)
+        result->data[i] = data[i] + other.data[i];
+
+    return result;
+}
+
+// Вивід масиву
+void Array::print() const
+{
+    for (int i = size - 1; i >= 0; i--)
+        cout << (int)data[i];
+    cout << endl;
+}
+
+Array::~Array() {}
+//Money.h
+#pragma once
+#include "Array.h"
+
+// Клас Money для роботи з грошовими сумами
+// Кожен елемент масиву – одна десяткова цифра
+class Money : public Array
+{
+public:
+    // Конструктор
+    Money(int digits = 0, unsigned char value = 0);
+
+    // Перевизначення додавання (довга арифметика)
+    Array* add(const Array& other) const override;
+
+    // Вивід грошової суми
+    void print() const override;
+};
+//Money.cpp
+#include "Money.h"
+
+// Конструктор
+Money::Money(int digits, unsigned char value)
+    : Array(digits, value) {
+}
+
+// Додавання "в стовпчик" (довга арифметика)
+Array* Money::add(const Array& other) const
+{
+    cout << "Money add()\n";
+
+    // Приведення до Money
+    const Money& m = dynamic_cast<const Money&>(other);
+
+    int maxLen = max(size, m.size);
+    Money* result = new Money(maxLen + 1);
+
+    int carry = 0; // перенос
+
+    for (int i = 0; i < maxLen; i++)
+    {
+        int a = (i < size) ? data[i] : 0;
+        int b = (i < m.size) ? m.data[i] : 0;
+
+        int sum = a + b + carry;
+
+        result->data[i] = sum % 10; // цифра
+        carry = sum / 10;           // перенос
+    }
+
+    // Обробка останнього переносу
+    if (carry)
+    {
+        result->data[maxLen] = carry;
+        result->size = maxLen + 1;
+    }
+    else
+    {
+        result->size = maxLen;
+    }
+
+    return result;
+}
+
+// Вивід у форматі гривні.копійки
+void Money::print() const
+{
+    for (int i = size - 1; i >= 0; i--)
+    {
+        if (i == 1) cout << "."; // копійки
+        cout << (int)data[i];
+    }
+    cout << endl;
+}
+//BitString.h
+#pragma once
+#include "Array.h"
+
+// Клас BitString для роботи з бітовими рядками
+class BitString : public Array
+{
+public:
+    BitString(int n = 0);
+
+    // Побітові операції
+    BitString bit_and(const BitString& other) const;
+    BitString bit_or(const BitString& other) const;
+    BitString bit_xor(const BitString& other) const;
+    BitString bit_not() const;
+
+    // Зсуви
+    BitString shiftLeft(int k) const;
+    BitString shiftRight(int k) const;
+
+    // Перевизначення add (реалізовано як XOR)
+    Array* add(const Array& other) const override;
+
+    void print() const override;
+};
+//BitString.cpp
+#include "BitString.h"
+
+// Конструктор
+BitString::BitString(int n) : Array(n, 0) {}
+
+// Побітове AND
+BitString BitString::bit_and(const BitString& other) const
+{
+    int n = min(size, other.size);
+    BitString result(n);
+
+    for (int i = 0; i < n; i++)
+        result.data[i] = data[i] & other.data[i];
+
+    return result;
+}
+
+// Побітове OR
+BitString BitString::bit_or(const BitString& other) const
+{
+    int n = min(size, other.size);
+    BitString result(n);
+
+    for (int i = 0; i < n; i++)
+        result.data[i] = data[i] | other.data[i];
+
+    return result;
+}
+
+// Побітове XOR
+BitString BitString::bit_xor(const BitString& other) const
+{
+    int n = min(size, other.size);
+    BitString result(n);
+
+    for (int i = 0; i < n; i++)
+        result.data[i] = data[i] ^ other.data[i];
+
+    return result;
+}
+
+// Побітове NOT
+BitString BitString::bit_not() const
+{
+    BitString result(size);
+
+    for (int i = 0; i < size; i++)
+        result.data[i] = !data[i];
+
+    return result;
+}
+
+// Зсув вліво
+BitString BitString::shiftLeft(int k) const
+{
+    BitString result(size);
+
+    for (int i = size - 1; i >= k; i--)
+        result.data[i] = data[i - k];
+
+    for (int i = 0; i < k; i++)
+        result.data[i] = 0;
+
+    return result;
+}
+
+// Зсув вправо
+BitString BitString::shiftRight(int k) const
+{
+    BitString result(size);
+
+    for (int i = 0; i < size - k; i++)
+        result.data[i] = data[i + k];
+
+    for (int i = size - k; i < size; i++)
+        result.data[i] = 0;
+
+    return result;
+}
+
+// Перевизначення add як XOR
+Array* BitString::add(const Array& other) const
+{
+    cout << "BitString add() (XOR)\n";
+
+    const BitString& b = dynamic_cast<const BitString&>(other);
+
+    BitString* result = new BitString(min(size, b.size));
+
+    for (int i = 0; i < result->size; i++)
+        result->data[i] = data[i] ^ b.data[i];
+
+    return result;
+}
+
+// Вивід
+void BitString::print() const
+{
+    for (int i = size - 1; i >= 0; i--)
+        cout << (int)data[i];
+    cout << endl;
+}
+//main.cpp
+#include <iostream>
+#include <typeinfo>
+#include "Money.h"
+#include "BitString.h"
+
+using namespace std;
+
+int main()
+{
+    // Money
+    Money m1(5), m2(5);
+
+    m1[0] = 5; m1[1] = 2; m1[2] = 3; m1[3] = 1; m1[4] = 0;
+    m2[0] = 7; m2[1] = 5; m2[2] = 6; m2[3] = 2; m2[4] = 1;
+
+    Array* res1 = m1.add(m2);
+
+    cout << "Type: " << typeid(*res1).name() << endl;
+    res1->print();
+
+    // BitString
+    BitString b1(5), b2(5);
+
+    b1[0] = 1; b1[1] = 0; b1[2] = 1; b1[3] = 1; b1[4] = 0;
+    b2[0] = 1; b2[1] = 1; b2[2] = 0; b2[3] = 1; b2[4] = 1;
+
+    Array* res2 = b1.add(b2);
+
+    cout << "Type: " << typeid(*res2).name() << endl;
+    res2->print();
+
+    // Поліморфізм
+    Array* arr;
+
+    arr = &m1;
+    cout << "Money: ";
+    arr->print();
+
+    arr = &b1;
+    cout << "BitString: ";
+    arr->print();
+
+    delete res1;
+    delete res2;
+
+    return 0;
+}
